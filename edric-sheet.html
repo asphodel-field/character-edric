@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Лист персонажа</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Barlow:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #e8e8e8; --surface: #d8d8d8; --surface2: #cacaca; --white: #f0f0f0;
+  --text: #1a1a1a; --text-mid: #444; --text-dim: #888;
+  --red: #c0272d; --blue: #2a5ca8; --yellow: #c8960a; --green: #2a7a3a; --purple: #6a2a9a;
+  --border: #b8b8b8;
+}
+body { background: #c0c0c0; font-family: 'Barlow', sans-serif; color: var(--text); padding: 24px; min-height: 100vh; }
+.sheet { max-width: 760px; margin: 0 auto; background: var(--bg); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+
+/* HEADER */
+.header { display: flex; align-items: center; gap: 14px; padding-bottom: 12px; border-bottom: 3px solid var(--text); }
+.header-icon { width: 52px; height: 52px; background: var(--text); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.header-title { font-family: 'Oswald', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; line-height: 1; }
+.header-sub { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--text-dim); margin-top: 2px; }
+
+/* NAME BLOCK */
+.name-block { background: var(--white); border: 1.5px solid var(--border); padding: 10px 14px; display: flex; align-items: center; gap: 10px; }
+.name-input { font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; color: var(--text); width: 100%; background: transparent; border: none; outline: none; }
+.name-input::placeholder { color: var(--text-dim); font-weight: 300; }
+.mini-input { font-family: 'Barlow', sans-serif; font-size: 13px; color: var(--text); flex: 1; background: transparent; border: none; outline: none; border-bottom: 1px dashed var(--border); padding: 2px 0; }
+.mini-input::placeholder { color: var(--text-dim); font-style: italic; }
+.mini-label { font-family: 'Oswald', sans-serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; }
+
+/* PORTRAIT */
+.portrait-stats-row { display: grid; grid-template-columns: 200px 1fr; gap: 10px; }
+.portrait-box { background: var(--white); border: 1.5px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; min-height: 260px; position: relative; transition: background 0.15s; }
+.portrait-box:hover { background: #e4e4e4; }
+.portrait-box img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+.portrait-ph { display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 1; }
+.portrait-hint { font-family: 'Oswald', sans-serif; font-size: 8px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); }
+
+/* SECTION BOX */
+.section-box { background: var(--white); border: 2px solid var(--border); display: flex; flex-direction: column; }
+.section-box.red    { border-color: var(--red); }
+.section-box.blue   { border-color: var(--blue); }
+.section-box.yellow { border-color: var(--yellow); }
+.section-box.green  { border-color: var(--green); }
+.section-box.purple { border-color: var(--purple); }
+.section-box.dark   { border-color: var(--text); }
+.section-title { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.section-box.red    .section-title { background: rgba(192,39,45,0.08); border-bottom-color: rgba(192,39,45,0.2); }
+.section-box.blue   .section-title { background: rgba(42,92,168,0.08); border-bottom-color: rgba(42,92,168,0.2); }
+.section-box.yellow .section-title { background: rgba(200,150,10,0.08); border-bottom-color: rgba(200,150,10,0.2); }
+.section-box.green  .section-title { background: rgba(42,122,58,0.08); border-bottom-color: rgba(42,122,58,0.2); }
+.section-box.purple .section-title { background: rgba(106,42,154,0.08); border-bottom-color: rgba(106,42,154,0.2); }
+.st-text { font-family: 'Oswald', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; }
+.st-hint { margin-left: auto; font-family: 'Barlow', sans-serif; font-size: 9px; color: var(--text-dim); font-style: italic; }
+
+/* ABILITY SCORES */
+.abilities-row { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--border); }
+.ability-cell { padding: 10px 6px; text-align: center; border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ability-cell:last-child { border-right: none; }
+.ability-abbr { font-family: 'Oswald', sans-serif; font-size: 9px; font-weight: 600; letter-spacing: 1px; color: var(--text-dim); text-transform: uppercase; }
+.ability-mod { font-family: 'Oswald', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); line-height: 1; background: transparent; border: none; outline: none; text-align: center; width: 100%; border-bottom: 1px dashed var(--border); }
+.ability-score { font-family: 'Barlow', sans-serif; font-size: 10px; color: var(--text-dim); background: transparent; border: none; outline: none; text-align: center; width: 100%; }
+
+/* STATS GRID */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; }
+.stat-cell { padding: 10px 14px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.stat-cell:nth-child(even) { border-right: none; }
+.stat-cell:nth-last-child(-n+2) { border-bottom: none; }
+.stat-info { flex: 1; }
+.stat-value { font-family: 'Oswald', sans-serif; font-size: 22px; font-weight: 600; color: var(--text); line-height: 1; background: transparent; border: none; outline: none; width: 100%; border-bottom: 1px dashed var(--border); }
+.stat-label { font-family: 'Barlow', sans-serif; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); margin-top: 2px; }
+.hp-cell { padding: 10px 14px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.hp-nums { display: flex; align-items: baseline; gap: 3px; }
+.hp-cur { font-family: 'Oswald', sans-serif; font-size: 22px; font-weight: 600; color: var(--red); background: transparent; border: none; outline: none; width: 50px; border-bottom: 1px dashed rgba(192,39,45,0.4); }
+.hp-sep { font-family: 'Oswald', sans-serif; font-size: 18px; color: var(--text-dim); }
+.hp-max { font-family: 'Oswald', sans-serif; font-size: 16px; color: var(--text-dim); background: transparent; border: none; outline: none; width: 40px; border-bottom: 1px dashed var(--border); }
+
+/* SKILLS */
+.skills-list { padding: 4px 0; }
+.skill-row { display: flex; align-items: center; padding: 5px 12px; border-bottom: 1px solid rgba(0,0,0,0.06); transition: background 0.12s; }
+.skill-row:last-child { border-bottom: none; }
+.skill-row:hover { background: rgba(0,0,0,0.03); }
+.skill-row.shaded { background: var(--surface); }
+.skill-row.shaded:hover { background: var(--surface2); }
+.skill-pip { width: 8px; height: 8px; border: 1.5px solid var(--text-dim); border-radius: 50%; flex-shrink: 0; cursor: pointer; margin-right: 8px; transition: all 0.15s; }
+.skill-pip.on { background: var(--blue); border-color: var(--blue); }
+.skill-val { font-family: 'Oswald', sans-serif; font-size: 14px; font-weight: 600; color: var(--text); width: 32px; text-align: right; padding-right: 10px; flex-shrink: 0; cursor: default; }
+.skill-val.neg { color: var(--red); }
+/* Editable skill/save value — shown on double-click */
+.skill-val input, .save-val input {
+  font: inherit; color: inherit; background: transparent;
+  border: none; outline: none; width: 100%; text-align: inherit;
+  padding: 0; cursor: text;
+}
+/* Manual override indicator */
+.skill-val.manual, .save-val.manual { color: var(--purple); }
+.skill-val.manual::after { content: '*'; font-size: 8px; vertical-align: super; color: var(--purple); margin-left: 1px; }
+.save-val.manual::after  { content: '*'; font-size: 8px; vertical-align: super; color: var(--purple); margin-left: 1px; }
+/* Tooltip on manual cells */
+.skill-val.manual[title]:hover::before, .save-val.manual[title]:hover::before {
+  content: attr(title); position: absolute; bottom: 100%; left: 0;
+  background: var(--text); color: #fff; font-size: 9px; padding: 2px 6px;
+  white-space: nowrap; pointer-events: none; z-index: 99;
+}
+/* Recalc button in section title */
+.recalc-btn { margin-left: 6px; font-family: 'Oswald', sans-serif; font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); background: transparent; border: 1px solid var(--border); padding: 1px 6px; cursor: pointer; transition: all 0.15s; }
+.recalc-btn:hover { background: var(--surface2); color: var(--text); }
+.sk-ico { margin-right: 8px; flex-shrink: 0; opacity: 0.55; }
+.skill-name { font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text); flex: 1; }
+
+/* SAVES */
+.saves-grid { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--border); }
+.save-cell { padding: 8px 10px; text-align: center; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; }
+.save-cell:nth-child(3n) { border-right: none; }
+.save-cell:nth-last-child(-n+3) { border-bottom: none; }
+.save-pip { width: 8px; height: 8px; border: 1.5px solid var(--text-dim); border-radius: 50%; cursor: pointer; margin-bottom: 4px; transition: all 0.15s; }
+.save-pip.on { background: var(--red); border-color: var(--red); }
+.save-val { font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 700; line-height: 1; }
+.save-val.neg { color: var(--red); }
+.save-name { font-family: 'Barlow', sans-serif; font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); margin-top: 2px; }
+.death-saves { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid rgba(0,0,0,0.08); }
+.ds-label { font-family: 'Oswald', sans-serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); flex: 1; }
+.ds-pips { display: flex; gap: 4px; }
+.ds-pip { width: 10px; height: 10px; border: 1.5px solid var(--border); border-radius: 50%; cursor: pointer; transition: background 0.15s; }
+.ds-pip.success.on { background: var(--green); border-color: var(--green); }
+.ds-pip.fail.on    { background: var(--red);   border-color: var(--red); }
+
+/* PASSIVE */
+.passive-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; border-bottom: 1px solid rgba(0,0,0,0.06); }
+.passive-row:last-child { border-bottom: none; }
+.passive-name { font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; }
+.passive-val { font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 600; background: transparent; border: none; outline: none; text-align: right; width: 40px; border-bottom: 1px dashed var(--border); }
+
+/* PROF */
+.prof-block { padding: 10px 12px; border-bottom: 1px solid rgba(0,0,0,0.06); }
+.prof-block:last-child { border-bottom: none; }
+.prof-label { font-family: 'Oswald', sans-serif; font-size: 9px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 4px; }
+.prof-text { font-family: 'Barlow', sans-serif; font-size: 12px; line-height: 1.5; background: transparent; border: none; outline: none; width: 100%; resize: none; border-bottom: 1px dashed var(--border); min-height: 20px; color: var(--text); }
+.prof-text::placeholder { color: var(--text-dim); font-style: italic; }
+
+/* FEATURES */
+.features-grid { display: grid; grid-template-columns: 1fr 1fr; }
+.features-grid > div:first-child { border-right: 1px solid var(--border); }
+.feature-row { padding: 8px 12px; border-bottom: 1px solid rgba(0,0,0,0.06); display: flex; align-items: flex-start; gap: 8px; }
+.feature-dot { width: 6px; height: 6px; background: var(--text); flex-shrink: 0; margin-top: 5px; }
+.feature-info { flex: 1; }
+.feature-name { font-family: 'Oswald', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--text); background: transparent; border: none; outline: none; width: 100%; border-bottom: 1px dashed var(--border); }
+.feature-desc { font-family: 'Barlow', sans-serif; font-size: 11px; color: var(--text-dim); font-style: italic; margin-top: 2px; background: transparent; border: none; outline: none; width: 100%; resize: none; min-height: 18px; }
+.feature-src { font-family: 'Oswald', sans-serif; font-size: 8px; letter-spacing: 1px; color: var(--text-dim); border: 1px solid var(--border); padding: 1px 5px; white-space: nowrap; flex-shrink: 0; margin-top: 2px; }
+
+/* ACTIONS */
+.actions-table { width: 100%; border-collapse: collapse; }
+.actions-table th { font-family: 'Oswald', sans-serif; font-size: 9px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); padding: 6px 12px; text-align: left; background: var(--surface); border-bottom: 1px solid var(--border); }
+.actions-table td { padding: 7px 12px; font-family: 'Barlow', sans-serif; font-size: 12px; border-bottom: 1px solid rgba(0,0,0,0.06); }
+.actions-table tr:nth-child(even) td { background: var(--surface); }
+.actions-table td:nth-child(2), .actions-table td:nth-child(3) { font-family: 'Oswald', sans-serif; font-size: 14px; font-weight: 600; }
+.actions-table td:nth-child(3) { color: var(--red); }
+.actions-table td[contenteditable]:focus { background: rgba(42,92,168,0.06); outline: none; }
+.actions-table td[contenteditable]:empty::before { content: attr(data-ph); color: var(--text-dim); opacity: 0.4; font-style: italic; font-family: 'Barlow'; font-size: 11px; }
+.badge { font-family: 'Oswald', sans-serif; font-size: 8px; letter-spacing: 1.5px; text-transform: uppercase; padding: 1px 5px; display: inline-block; }
+.badge.atk    { color: var(--red);    border: 1px solid var(--red);    background: rgba(192,39,45,0.06); }
+.badge.spell  { color: var(--blue);   border: 1px solid var(--blue);   background: rgba(42,92,168,0.06); }
+.badge.abil   { color: var(--purple); border: 1px solid var(--purple); background: rgba(106,42,154,0.06); }
+
+/* INVENTORY */
+.inv-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid rgba(0,0,0,0.06); transition: background 0.12s; }
+.inv-row:last-child { border-bottom: none; }
+.inv-row:hover { background: rgba(0,0,0,0.03); }
+.inv-row.shaded { background: var(--surface); }
+.inv-num { font-family: 'Oswald', sans-serif; font-size: 11px; color: var(--text-dim); width: 28px; text-align: center; background: transparent; border: none; outline: none; border-bottom: 1px dashed var(--border); }
+.inv-name { font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 500; color: var(--text); flex: 1; background: transparent; border: none; outline: none; border-bottom: 1px dashed var(--border); }
+.inv-note { font-family: 'Barlow', sans-serif; font-size: 10px; color: var(--text-dim); font-style: italic; background: transparent; border: none; outline: none; width: 80px; }
+.equip-slot { font-family: 'Oswald', sans-serif; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); width: 52px; flex-shrink: 0; }
+
+/* ADD BUTTON */
+.add-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; background: transparent; border: none; border-top: 1px dashed var(--border); cursor: pointer; width: 100%; font-family: 'Oswald', sans-serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); transition: background 0.12s, color 0.12s; }
+.add-btn:hover { background: rgba(0,0,0,0.04); color: var(--text); }
+
+/* DELETE BUTTON */
+.del-btn { width: 16px; height: 16px; flex-shrink: 0; background: transparent; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.15s; padding: 0; color: var(--text-dim); border-radius: 2px; }
+.del-btn:hover { color: var(--red); background: rgba(192,39,45,0.08); }
+.inv-row:hover .del-btn,
+.feature-row:hover .del-btn,
+tr:hover .del-btn { opacity: 1; }
+/* keep table cell aligned */
+.actions-table td.del-cell { width: 22px; padding: 7px 6px 7px 2px; }
+
+/* SUB-HEADER */
+.sub-header { padding: 5px 12px 3px; font-family: 'Oswald', sans-serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); background: var(--surface); border-bottom: 1px solid var(--border); }
+
+/* STRIP */
+.strip { background: var(--text); display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; }
+.strip-label { font-family: 'Oswald', sans-serif; font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,255,255,0.5); }
+.strip-val { font-family: 'Oswald', sans-serif; font-size: 22px; font-weight: 700; color: #fff; background: transparent; border: none; outline: none; text-align: right; width: 50px; }
+.insp-pip { width: 16px; height: 16px; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 50%; cursor: pointer; transition: background 0.15s; }
+.insp-pip.on { background: rgba(255,255,255,0.8); }
+
+/* TWO-COL */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+input, textarea { background: transparent; border: none; outline: none; }
+input::placeholder, textarea::placeholder { color: var(--text-dim); opacity: 0.5; }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: var(--border); }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-icon">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+      <path d="M14 2 L16 8 L22 8 L17 12 L19 18 L14 14 L9 18 L11 12 L6 8 L12 8 Z" fill="white"/>
+      <circle cx="14" cy="22" r="3" fill="white" opacity="0.4"/>
+      <circle cx="7" cy="19" r="2" fill="white" opacity="0.3"/>
+      <circle cx="21" cy="19" r="2" fill="white" opacity="0.3"/>
+    </svg>
+  </div>
+  <div>
+    <div class="header-title">Лист персонажа</div>
+    <div class="header-sub">Dungeons &amp; Dragons · 5th Edition</div>
+  </div>
+</div>
+
+<!-- IDENTITY: name / gender / age -->
+<div style="display:grid;grid-template-columns:3fr 1fr 1fr;gap:8px;">
+  <div class="name-block">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" opacity="0.4">
+      <circle cx="9" cy="6" r="4" stroke="#1a1a1a" stroke-width="1.4"/>
+      <path d="M2 17 Q2 11 9 11 Q16 11 16 17" stroke="#1a1a1a" stroke-width="1.4" fill="none"/>
+    </svg>
+    <input class="name-input" id="f-name" type="text" placeholder="ИМЯ ГЕРОЯ">
+  </div>
+  <div class="name-block">
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" opacity="0.4">
+      <circle cx="6.5" cy="5" r="3" stroke="#1a1a1a" stroke-width="1.2"/>
+      <path d="M2 12 Q2 8.5 6.5 8.5 Q11 8.5 11 12" stroke="#1a1a1a" stroke-width="1.2" fill="none"/>
+    </svg>
+    <span class="mini-label">Предыстория</span>
+    <input id="f-age" class="mini-input" type="text" placeholder="—">
+  </div>
+  <div class="name-block">
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" opacity="0.4">
+      <path d="M6.5 1 L8 5 L12 5 L9 7.5 L10 11.5 L6.5 9 L3 11.5 L4 7.5 L1 5 L5 5 Z" stroke="#1a1a1a" stroke-width="1.1" fill="none"/>
+    </svg>
+    <span class="mini-label">Уровень</span>
+    <input id="f-level" class="mini-input" type="number" min="1" max="20" placeholder="1" style="width:40px;" oninput="onLevelChange()">
+  </div>
+</div>
+
+<!-- PORTRAIT + STATS -->
+<div class="portrait-stats-row">
+  <div class="portrait-box section-box" id="portraitBox" style="border-color:var(--border);border-width:1.5px;">
+    <div class="portrait-ph" id="portraitPH">
+      <svg width="48" height="52" viewBox="0 0 48 52" fill="none">
+        <circle cx="24" cy="16" r="10" stroke="#aaa" stroke-width="1.5"/>
+        <path d="M5 50 Q5 30 24 30 Q43 30 43 50" stroke="#aaa" stroke-width="1.5" fill="none"/>
+      </svg>
+      <span class="portrait-hint">Нажмите для загрузки</span>
+    </div>
+    <img id="portraitImg" src="" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">
+    <input type="file" id="portraitFile" accept="image/*" style="display:none">
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:10px;">
+    <!-- Ability scores -->
+    <div class="section-box dark">
+      <div class="section-title">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><polygon points="7,1 13,4 13,10 7,13 1,10 1,4" stroke="#1a1a1a" stroke-width="1.2" fill="none"/><circle cx="7" cy="7" r="2" fill="#1a1a1a" opacity="0.4"/></svg>
+        <span class="st-text">Характеристики</span>
+      </div>
+      <div class="abilities-row">
+        <div class="ability-cell"><span class="ability-abbr">Сил</span><input class="ability-mod" id="a-str-m" type="text" value="+5"><input class="ability-score" id="a-str-s" type="text" value="(20)"></div>
+        <div class="ability-cell"><span class="ability-abbr">Лов</span><input class="ability-mod" id="a-dex-m" type="text" value="+0"><input class="ability-score" id="a-dex-s" type="text" value="(11)"></div>
+        <div class="ability-cell"><span class="ability-abbr">Тел</span><input class="ability-mod" id="a-con-m" type="text" value="+2"><input class="ability-score" id="a-con-s" type="text" value="(14)"></div>
+        <div class="ability-cell"><span class="ability-abbr">Инт</span><input class="ability-mod" id="a-int-m" type="text" value="−2"><input class="ability-score" id="a-int-s" type="text" value="(7)"></div>
+        <div class="ability-cell"><span class="ability-abbr">Муд</span><input class="ability-mod" id="a-wis-m" type="text" value="+1"><input class="ability-score" id="a-wis-s" type="text" value="(12)"></div>
+        <div class="ability-cell" style="border-right:none"><span class="ability-abbr">Хар</span><input class="ability-mod" id="a-cha-m" type="text" value="+3"><input class="ability-score" id="a-cha-s" type="text" value="(17)"></div>
+      </div>
+    </div>
+
+    <!-- Combat stats -->
+    <div class="section-box red">
+      <div class="section-title">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 12 Q2 8 2 5 Q2 2 7 2 Q12 2 12 5 Q12 8 7 12Z" stroke="#c0272d" stroke-width="1.2" fill="none"/></svg>
+        <span class="st-text">Боевые показатели</span>
+      </div>
+      <div class="stats-grid">
+        <div class="hp-cell">
+          <svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M9 18 Q2 13 2 7 Q2 2 9 2 Q16 2 16 7 Q16 13 9 18Z" fill="rgba(192,39,45,0.15)" stroke="#c0272d" stroke-width="1.2"/></svg>
+          <div><div class="hp-nums"><input class="hp-cur" id="f-hp-cur" type="text" value="42"><span class="hp-sep">/</span><input class="hp-max" id="f-hp-max" type="text" value="56"></div><div class="stat-label">Здоровье</div></div>
+        </div>
+        <div class="stat-cell">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2 L16 9 L9 16 L2 9 Z" stroke="#1a1a1a" stroke-width="1.2" fill="none"/><path d="M6 9 L9 4 L12 9" stroke="#1a1a1a" stroke-width="1" fill="none"/></svg>
+          <div class="stat-info"><input class="stat-value" id="f-ac" type="text" value="16"><div class="stat-label">Класс доспеха</div></div>
+        </div>
+        <div class="stat-cell">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2 L11 7 L16 7 L12 11 L14 16 L9 13 L4 16 L6 11 L2 7 L7 7 Z" stroke="#1a1a1a" stroke-width="1.2" fill="none"/></svg>
+          <div class="stat-info"><input class="stat-value" id="f-init" type="text" value="+5"><div class="stat-label">Инициатива</div></div>
+        </div>
+        <div class="stat-cell" style="border-bottom:none">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M5 15 L5 8 Q5 4 9 4 Q13 4 13 8 L13 15" stroke="#1a1a1a" stroke-width="1.2" fill="none"/><path d="M3 10 L15 10" stroke="#1a1a1a" stroke-width="1.2"/></svg>
+          <div class="stat-info"><input class="stat-value" id="f-speed" type="text" value="30 фт"><div class="stat-label">Скорость</div></div>
+        </div>
+        <div class="stat-cell" style="border-bottom:none;border-right:none">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2 L16 5 L16 9 Q16 14 9 16 Q2 14 2 9 L2 5 Z" stroke="#1a1a1a" stroke-width="1.2" fill="none"/><path d="M6 9 L8 11 L12 7" stroke="#1a1a1a" stroke-width="1.2"/></svg>
+          <div class="stat-info"><input class="stat-value" id="f-pb" type="text" value="+2" readonly style="cursor:default;color:var(--blue);border-bottom-style:solid;border-bottom-color:rgba(42,92,168,0.3);" title="Авторасчёт по уровню: 1–4 → +2, 5–8 → +3, 9–12 → +4, 13–16 → +5, 17–20 → +6"><div class="stat-label">Бонус мастерства <span style="font-size:8px;color:var(--blue);letter-spacing:0;">●авто</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SKILLS + RIGHT -->
+<div class="two-col" style="align-items:start">
+
+  <!-- SKILLS -->
+  <div class="section-box blue">
+    <div class="section-title">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1 Q9 4 13 4 Q11 7 12 12 Q10 10 7 11 Q4 10 2 12 Q3 7 1 4 Q5 4 7 1Z" stroke="#2a5ca8" stroke-width="1.2" fill="none"/></svg>
+      <span class="st-text">Навыки</span>
+      <button class="recalc-btn" onclick="recalcAll()" title="Сбросить все ручные правки и пересчитать">↺ Авто</button>
+      <span class="st-hint" style="margin-left:4px;">● = влад · * = ручной</span>
+    </div>
+    <div class="skills-list">
+
+      <div class="skill-row shaded">
+        <div class="skill-pip" data-key="sk-ath"></div><span class="skill-val" id="v-sk-ath">+8</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="3.5" r="2" fill="#1a1a1a"/><path d="M7 5.5 L7 9.5" stroke="#1a1a1a" stroke-width="1.4" stroke-linecap="round"/><path d="M4 7.5 L10 7.5" stroke="#1a1a1a" stroke-width="1.4" stroke-linecap="round"/><path d="M5 9.5 L9 9.5" stroke="#1a1a1a" stroke-width="1.4" stroke-linecap="round"/><rect x="1.5" y="6.5" width="2" height="3.5" rx="0.6" fill="#1a1a1a" opacity="0.5"/><rect x="10.5" y="6.5" width="2" height="3.5" rx="0.6" fill="#1a1a1a" opacity="0.5"/></svg>
+        <span class="skill-name">Атлетика</span>
+      </div>
+
+      <div class="skill-row">
+        <div class="skill-pip" data-key="sk-acr"></div><span class="skill-val" id="v-sk-acr">+0</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="9.5" cy="2.5" r="1.5" fill="#1a1a1a"/><path d="M8.5 4 L5.5 6.5 L3.5 10" stroke="#1a1a1a" stroke-width="1.3" stroke-linecap="round"/><path d="M5.5 6.5 L8 10" stroke="#1a1a1a" stroke-width="1.3" stroke-linecap="round"/><path d="M4 4.5 L5.5 6.5" stroke="#1a1a1a" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <span class="skill-name">Акробатика</span>
+      </div>
+
+      <div class="skill-row shaded">
+        <div class="skill-pip" data-key="sk-soh"></div><span class="skill-val" id="v-sk-soh">+0</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 9 Q3 6 6 5 L9 4 Q11 4 11 6 Q11 8 9 8 L6 8" stroke="#1a1a1a" stroke-width="1.2" stroke-linecap="round" fill="none"/><circle cx="5.5" cy="10.5" r="2" fill="#1a1a1a" opacity="0.65"/><path d="M3 9 L3 11 Q3 12.5 5 12.5" stroke="#1a1a1a" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>
+        <span class="skill-name">Ловкость рук</span>
+      </div>
+
+      <div class="skill-row">
+        <div class="skill-pip" data-key="sk-ste"></div><span class="skill-val" id="v-sk-ste">+0</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="3" r="1.5" fill="#1a1a1a"/><path d="M5 4.5 Q4 5.5 4 8 L4 11.5" stroke="#1a1a1a" stroke-width="1.3" stroke-linecap="round"/><path d="M5 4.5 Q7 3.5 9 4.5 L9 8" stroke="#1a1a1a" stroke-width="1.3" stroke-linecap="round"/><path d="M4 8 L7 7 L9 8" stroke="#1a1a1a" stroke-width="1.2" stroke-linecap="round"/><path d="M9 8 L9 11 L8 13" stroke="#1a1a1a" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <span class="skill-name">Скрытность</span>
+      </div>
+
+      <div class="skill-row shaded">
+        <div class="skill-pip" data-key="sk-inv"></div><span class="skill-val neg" id="v-sk-inv">−2</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="3.5" stroke="#1a1a1a" stroke-width="1.3" fill="none"/><line x1="8.7" y1="8.7" x2="12" y2="12" stroke="#1a1a1a" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span class="skill-name">Анализ</span>
+      </div>
+
+      <div class="skill-row">
+        <div class="skill-pip" data-key="sk-his"></div><span class="skill-val" id="v-sk-his">+1</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 2 Q3 1 4.5 1 L11 1 Q12.5 1 12.5 2.5 L12.5 11.5 Q12.5 13 11 13 L3 13 Q1.5 13 1.5 11.5 Q1.5 10 3 10 L11 10" stroke="#1a1a1a" stroke-width="1.2" fill="none" stroke-linecap="round"/><line x1="4.5" y1="4" x2="9.5" y2="4" stroke="#1a1a1a" stroke-width="0.9"/><line x1="4.5" y1="6" x2="9.5" y2="6" stroke="#1a1a1a" stroke-width="0.9"/><line x1="4.5" y1="8" x2="7.5" y2="8" stroke="#1a1a1a" stroke-width="0.9"/></svg>
+        <span class="skill-name">История</span>
+      </div>
+
+      <div class="skill-row shaded">
+        <div class="skill-pip" data-key="sk-arc"></div><span class="skill-val" id="v-sk-arc">+3</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1 L8.2 4.8 L12.2 4.8 L9 7.2 L10.2 11 L7 8.8 L3.8 11 L5 7.2 L1.8 4.8 L5.8 4.8 Z" stroke="#1a1a1a" stroke-width="1.1" fill="none"/></svg>
+        <span class="skill-name">Магия</span>
+      </div>
+
+      <div class="skill-row">
+        <div class="skill-pip" data-key="sk-nat"></div><span class="skill-val neg" id="v-sk-nat">−2</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 12.5 Q3 5 7 2 Q12 4 11 9 Q9 13 3 12.5Z" stroke="#1a1a1a" stroke-width="1.2" fill="none"/><path d="M3 12.5 L7 7" stroke="#1a1a1a" stroke-width="1" stroke-linecap="round"/></svg>
+        <span class="skill-name">Природа</span>
+      </div>
+
+      <div class="skill-row shaded">
+        <div class="skill-pip" data-key="sk-rel"></div><span class="skill-val neg" id="v-sk-rel">−2</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><line x1="7" y1="1.5" x2="7" y2="12.5" stroke="#1a1a1a" stroke-width="1.4" stroke-linecap="round"/><line x1="3.5" y1="4.5" x2="10.5" y2="4.5" stroke="#1a1a1a" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span class="skill-name">Религия</span>
+      </div>
+
+      <div class="skill-row">
+        <div class="skill-pip" data-key="sk-per"></div><span class="skill-val" id="v-sk-per">+1</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 7 Q4 3 7 3 Q10 3 13 7 Q10 11 7 11 Q4 11 1 7Z" stroke="#1a1a1a" stroke-width="1.2" fill="none"/><circle cx="7" cy="7" r="2.2" fill="#1a1a1a" opacity="0.7"/><circle cx="6.2" cy="6.2" r="0.6" fill="white" opacity="0.6"/></svg>
+        <span class="skill-name">Восприятие</span>
+      </div>
+
+      <div class="skill-row shaded">
+        <div class="skill-pip" data-key="sk-sur"></div><span class="skill-val" id="v-sk-sur">+1</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 12.5 L7 2.5 L12 12.5 Z" stroke="#1a1a1a" stroke-width="1.2" fill="none"/><path d="M5 12.5 L7 8 L9 12.5" stroke="#1a1a1a" stroke-width="1" fill="none"/></svg>
+        <span class="skill-name">Выживание</span>
+      </div>
+
+      <div class="skill-row">
+        <div class="skill-pip" data-key="sk-med"></div><span class="skill-val" id="v-sk-med">+1</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="2" width="10" height="10" rx="1" stroke="#1a1a1a" stroke-width="1.2" fill="none"/><line x1="7" y1="4.5" x2="7" y2="9.5" stroke="#1a1a1a" stroke-width="1.4" stroke-linecap="round"/><line x1="4.5" y1="7" x2="9.5" y2="7" stroke="#1a1a1a" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span class="skill-name">Медицина</span>
+      </div>
+
+      <div class="skill-row shaded">
+        <div class="skill-pip" data-key="sk-ins"></div><span class="skill-val" id="v-sk-ins">+1</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M4.5 8.5 Q2 6.5 4 4 Q6 1.5 8 2.5 Q11 2.5 11 5.5 Q11 8.5 8 9.5 L8 11.5" stroke="#1a1a1a" stroke-width="1.2" fill="none" stroke-linecap="round"/><circle cx="8" cy="13" r="0.8" fill="#1a1a1a"/></svg>
+        <span class="skill-name">Проницательность</span>
+      </div>
+
+      <div class="skill-row">
+        <div class="skill-pip" data-key="sk-ani"></div><span class="skill-val" id="v-sk-ani">+1</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><ellipse cx="7" cy="9.5" rx="3.2" ry="2.5" fill="#1a1a1a" opacity="0.7"/><ellipse cx="3.5" cy="6.5" rx="1.3" ry="1.8" fill="#1a1a1a" opacity="0.6"/><ellipse cx="7" cy="5.5" rx="1.3" ry="1.8" fill="#1a1a1a" opacity="0.6"/><ellipse cx="10.5" cy="6.5" rx="1.3" ry="1.8" fill="#1a1a1a" opacity="0.6"/></svg>
+        <span class="skill-name">Уход за животными</span>
+      </div>
+
+      <div class="skill-row shaded">
+        <div class="skill-pip" data-key="sk-prf"></div><span class="skill-val" id="v-sk-prf">+3</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 5.5 Q2 2.5 7 2.5 Q12 2.5 12 5.5 L12 8 Q12 12 7 12 Q2 12 2 8 Z" stroke="#1a1a1a" stroke-width="1.2" fill="none"/><path d="M5 7.5 Q5 9 7 9 Q9 9 9 7.5" stroke="#1a1a1a" stroke-width="1" fill="none" stroke-linecap="round"/><circle cx="5" cy="5.5" r="0.8" fill="#1a1a1a"/><circle cx="9" cy="5.5" r="0.8" fill="#1a1a1a"/></svg>
+        <span class="skill-name">Выступление</span>
+      </div>
+
+      <div class="skill-row">
+        <div class="skill-pip" data-key="sk-int"></div><span class="skill-val" id="v-sk-int">+6</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="3" y="5.5" width="8" height="6.5" rx="1" fill="#1a1a1a" opacity="0.7"/><rect x="4" y="3.5" width="2" height="3" rx="0.5" fill="#1a1a1a" opacity="0.6"/><rect x="6.5" y="2.5" width="2" height="4" rx="0.5" fill="#1a1a1a" opacity="0.6"/><rect x="9" y="3.5" width="2" height="3" rx="0.5" fill="#1a1a1a" opacity="0.6"/><path d="M3 7.5 Q1.5 7.5 1.5 9.5 Q1.5 12 3 12" stroke="#1a1a1a" stroke-width="1" fill="none"/></svg>
+        <span class="skill-name">Запугивание</span>
+      </div>
+
+      <div class="skill-row shaded">
+        <div class="skill-pip" data-key="sk-dec"></div><span class="skill-val" id="v-sk-dec">+3</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1.5 4.5 Q1.5 2 4.5 2 Q7 2 7 4 L7 6 Q7 9 4.5 9 Q2 9 1.5 6.5 Z" stroke="#1a1a1a" stroke-width="1" fill="none"/><path d="M3 5.5 Q4 6.5 5.5 5.5" stroke="#1a1a1a" stroke-width="0.9" fill="none" stroke-linecap="round"/><path d="M7 5 Q7 3 10 3 Q13 3 13 5 L13 7.5 Q13 10.5 10 11.5 Q8 11 7 9.5" stroke="#1a1a1a" stroke-width="1" fill="none"/><path d="M8.5 7 Q9.5 6 11 7" stroke="#1a1a1a" stroke-width="0.9" fill="none" stroke-linecap="round"/></svg>
+        <span class="skill-name">Обман</span>
+      </div>
+
+      <div class="skill-row">
+        <div class="skill-pip" data-key="sk-per2"></div><span class="skill-val" id="v-sk-per2">+3</span>
+        <svg class="sk-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2 L12 2 Q13 2 13 3 L13 8 Q13 9 12 9 L7 9 L4 12.5 L4 9 L2 9 Q1 9 1 8 L1 3 Q1 2 2 2Z" stroke="#1a1a1a" stroke-width="1.2" fill="none"/><line x1="4" y1="5" x2="10" y2="5" stroke="#1a1a1a" stroke-width="0.9"/><line x1="4" y1="7" x2="7.5" y2="7" stroke="#1a1a1a" stroke-width="0.9"/></svg>
+        <span class="skill-name">Убеждение</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- RIGHT COL -->
+  <div style="display:flex;flex-direction:column;gap:10px;">
+
+    <!-- SAVING THROWS -->
+    <div class="section-box red">
+      <div class="section-title">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1 L13 3 L13 8 Q13 12 7 13 Q1 12 1 8 L1 3 Z" stroke="#c0272d" stroke-width="1.2" fill="none"/><path d="M5 7 L6.5 8.5 L9.5 5.5" stroke="#c0272d" stroke-width="1.2"/></svg>
+        <span class="st-text">Спасброски</span>
+        <button class="recalc-btn" onclick="recalcAll()" title="Пересчитать спасброски">↺ Авто</button>
+        <span class="st-hint">● = влад · * = ручной</span>
+      </div>
+      <div class="saves-grid">
+        <div class="save-cell"><div class="save-pip on" data-key="sv-str"></div><div class="save-val" id="v-sv-str">+5</div><div class="save-name">Сила</div></div>
+        <div class="save-cell"><div class="save-pip" data-key="sv-dex"></div><div class="save-val" id="v-sv-dex">+0</div><div class="save-name">Ловкость</div></div>
+        <div class="save-cell"><div class="save-pip" data-key="sv-con"></div><div class="save-val" id="v-sv-con">+2</div><div class="save-name">Телосложение</div></div>
+        <div class="save-cell"><div class="save-pip" data-key="sv-int"></div><div class="save-val neg" id="v-sv-int">−2</div><div class="save-name">Интеллект</div></div>
+        <div class="save-cell"><div class="save-pip on" data-key="sv-wis"></div><div class="save-val" id="v-sv-wis">+4</div><div class="save-name">Мудрость</div></div>
+        <div class="save-cell"><div class="save-pip on" data-key="sv-cha"></div><div class="save-val" id="v-sv-cha">+6</div><div class="save-name">Харизма</div></div>
+      </div>
+      <div class="death-saves">
+        <span class="ds-label">Успехи</span>
+        <div class="ds-pips">
+          <div class="ds-pip success" data-key="ds-s1"></div>
+          <div class="ds-pip success" data-key="ds-s2"></div>
+          <div class="ds-pip success" data-key="ds-s3"></div>
+        </div>
+        <span class="ds-label" style="text-align:right">Провалы</span>
+        <div class="ds-pips">
+          <div class="ds-pip fail" data-key="ds-f1"></div>
+          <div class="ds-pip fail" data-key="ds-f2"></div>
+          <div class="ds-pip fail" data-key="ds-f3"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASSIVE -->
+    <div class="section-box yellow">
+      <div class="section-title">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><ellipse cx="7" cy="7" rx="6" ry="4" stroke="#c8960a" stroke-width="1.2" fill="none"/><circle cx="7" cy="7" r="2" fill="#c8960a" opacity="0.5"/></svg>
+        <span class="st-text">Пассивные чувства</span>
+      </div>
+      <div class="passive-row"><span class="passive-name">Восприятие</span><input class="passive-val" id="f-pp" type="text" value="11"></div>
+      <div class="passive-row"><span class="passive-name">Проницательность</span><input class="passive-val" id="f-pi" type="text" value="11"></div>
+      <div class="passive-row"><span class="passive-name">Анализ</span><input class="passive-val" id="f-pa" type="text" value="8"></div>
+    </div>
+
+    <!-- PROFICIENCIES -->
+    <div class="section-box green">
+      <div class="section-title">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 3 L12 3 L12 11 L2 11 Z" stroke="#2a7a3a" stroke-width="1.2" fill="none"/><path d="M4 6 L10 6 M4 8.5 L8 8.5" stroke="#2a7a3a" stroke-width="1"/></svg>
+        <span class="st-text">Владения и языки</span>
+      </div>
+      <div class="prof-block"><div class="prof-label">Языки</div><textarea class="prof-text" id="f-lang" rows="1" placeholder="—">Общий, Орочий</textarea></div>
+      <div class="prof-block"><div class="prof-label">Сопротивляемости / Иммунитеты</div><textarea class="prof-text" id="f-res" rows="1" placeholder="—">—</textarea></div>
+      <div class="prof-block"><div class="prof-label">Доспехи и щиты</div><textarea class="prof-text" id="f-arm" rows="1" placeholder="—">Лёгкие, средние, тяжёлые, щиты</textarea></div>
+      <div class="prof-block"><div class="prof-label">Оружие</div><textarea class="prof-text" id="f-weap" rows="1" placeholder="—">Простое, воинское</textarea></div>
+      <div class="prof-block"><div class="prof-label">Инструменты</div><textarea class="prof-text" id="f-tools" rows="1" placeholder="—">—</textarea></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- FEATURES -->
+<div class="section-box purple">
+  <div class="section-title">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1 L8.5 5 L13 5 L9.5 7.5 L11 12 L7 9.5 L3 12 L4.5 7.5 L1 5 L5.5 5 Z" stroke="#6a2a9a" stroke-width="1.2" fill="none"/></svg>
+    <span class="st-text">Умения класса и расы</span>
+  </div>
+  <div class="features-grid" id="featGrid">
+    <div id="featL"></div>
+    <div id="featR"></div>
+  </div>
+  <button class="add-btn" onclick="addFeature()">
+    <svg width="10" height="10" viewBox="0 0 10 10"><line x1="5" y1="1" x2="5" y2="9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="1" y1="5" x2="9" y2="5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    Добавить умение
+  </button>
+</div>
+
+<!-- ACTIONS + INVENTORY -->
+<div class="two-col" style="align-items:start">
+
+  <div class="section-box red">
+    <div class="section-title">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 12 L12 2 M9 1 L13 1 L13 5" stroke="#c0272d" stroke-width="1.5"/><path d="M2 12 L4 10 L5 11 Z" fill="#c0272d"/></svg>
+      <span class="st-text">Действия с уроном</span>
+    </div>
+    <table class="actions-table">
+      <thead><tr><th>Название</th><th>Бонус к атк.</th><th>Урон</th><th>Тип</th><th style="width:22px;"></th></tr></thead>
+      <tbody id="actTbody"></tbody>
+    </table>
+    <button class="add-btn" onclick="addAction()">
+      <svg width="10" height="10" viewBox="0 0 10 10"><line x1="5" y1="1" x2="5" y2="9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="1" y1="5" x2="9" y2="5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Добавить действие
+    </button>
+  </div>
+
+  <div class="section-box green">
+    <div class="section-title">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="5" width="10" height="8" rx="0.5" stroke="#2a7a3a" stroke-width="1.2" fill="none"/><path d="M5 5 L5 3.5 Q5 2 7 2 Q9 2 9 3.5 L9 5" stroke="#2a7a3a" stroke-width="1.2" fill="none"/><circle cx="7" cy="8" r="1.2" fill="#2a7a3a"/></svg>
+      <span class="st-text">Инвентарь и экипировка</span>
+    </div>
+    <div class="sub-header">Экипированное</div>
+    <div class="inv-row"><span class="equip-slot">Броня</span><input class="inv-name" id="eq-arm" type="text" placeholder="—" value="Кольчуга"><input type="text" id="eq-arm-s" value="КД 16" style="font-family:'Oswald',sans-serif;font-size:11px;color:var(--text-mid);width:50px;text-align:right;background:transparent;border:none;outline:none;"></div>
+    <div class="inv-row shaded"><span class="equip-slot">Осн. рука</span><input class="inv-name" id="eq-main" type="text" placeholder="—" value="Двуручный меч"><input type="text" id="eq-main-s" value="2к6+5" style="font-family:'Oswald',sans-serif;font-size:11px;color:var(--text-mid);width:50px;text-align:right;background:transparent;border:none;outline:none;"></div>
+    <div class="inv-row"><span class="equip-slot">Щит</span><input class="inv-name" id="eq-sh" type="text" placeholder="—"></div>
+    <div class="sub-header" style="border-top:1px solid var(--border);">Предметы</div>
+    <div id="invList"></div>
+    <button class="add-btn" onclick="addInvItem()">
+      <svg width="10" height="10" viewBox="0 0 10 10"><line x1="5" y1="1" x2="5" y2="9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="1" y1="5" x2="9" y2="5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Добавить предмет
+    </button>
+  </div>
+</div>
+
+<!-- STRIP -->
+<div class="strip">
+  <span class="strip-label">Бонус мастерства</span>
+  <span style="font-family:'Barlow',sans-serif;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.35);"></span>  <input class="strip-val" id="f-pb2" type="text" value="+2" readonly style="cursor:default;" title="Вычисляется по уровню персонажа">
+</div>
+
+</div><!-- /sheet -->
+
+<script>
+const SK = 'dnd5_v2';
+
+// ════════════════════════════════════════════
+//  SKILL & SAVE DEFINITIONS
+//  Maps each value-id → { stat: ability modifier id, pip: pip data-key }
+// ════════════════════════════════════════════
+const SKILL_MAP = {
+  'v-sk-ath':  { stat: 'a-str-m', pip: 'sk-ath' },
+  'v-sk-acr':  { stat: 'a-dex-m', pip: 'sk-acr' },
+  'v-sk-soh':  { stat: 'a-dex-m', pip: 'sk-soh' },
+  'v-sk-ste':  { stat: 'a-dex-m', pip: 'sk-ste' },
+  'v-sk-inv':  { stat: 'a-int-m', pip: 'sk-inv' },
+  'v-sk-his':  { stat: 'a-int-m', pip: 'sk-his' },
+  'v-sk-arc':  { stat: 'a-int-m', pip: 'sk-arc' },
+  'v-sk-nat':  { stat: 'a-int-m', pip: 'sk-nat' },
+  'v-sk-rel':  { stat: 'a-int-m', pip: 'sk-rel' },
+  'v-sk-per':  { stat: 'a-wis-m', pip: 'sk-per' },
+  'v-sk-sur':  { stat: 'a-wis-m', pip: 'sk-sur' },
+  'v-sk-med':  { stat: 'a-wis-m', pip: 'sk-med' },
+  'v-sk-ins':  { stat: 'a-wis-m', pip: 'sk-ins' },
+  'v-sk-ani':  { stat: 'a-wis-m', pip: 'sk-ani' },
+  'v-sk-prf':  { stat: 'a-cha-m', pip: 'sk-prf' },
+  'v-sk-int':  { stat: 'a-cha-m', pip: 'sk-int' },
+  'v-sk-dec':  { stat: 'a-cha-m', pip: 'sk-dec' },
+  'v-sk-per2': { stat: 'a-cha-m', pip: 'sk-per2' },
+};
+
+const SAVE_MAP = {
+  'v-sv-str': { stat: 'a-str-m', pip: 'sv-str' },
+  'v-sv-dex': { stat: 'a-dex-m', pip: 'sv-dex' },
+  'v-sv-con': { stat: 'a-con-m', pip: 'sv-con' },
+  'v-sv-int': { stat: 'a-int-m', pip: 'sv-int' },
+  'v-sv-wis': { stat: 'a-wis-m', pip: 'sv-wis' },
+  'v-sv-cha': { stat: 'a-cha-m', pip: 'sv-cha' },
+};
+
+// Cells that are in manual-override mode
+const manualOverrides = new Set();
+
+// ── PROFICIENCY BONUS BY LEVEL ──────
+// D&D 5e: уровни 1–4 → +2, 5–8 → +3, 9–12 → +4, 13–16 → +5, 17–20 → +6
+function pbFromLevel(lvl) {
+  const l = Math.max(1, Math.min(20, parseInt(lvl) || 1));
+  return Math.ceil(l / 4) + 1;
+}
+
+function onLevelChange() {
+  const lvl = document.getElementById('f-level')?.value;
+  const pb  = pbFromLevel(lvl);
+  const pbStr = '+' + pb;
+  const pbEl  = document.getElementById('f-pb');
+  const pb2El = document.getElementById('f-pb2');
+  if (pbEl)  pbEl.value  = pbStr;
+  if (pb2El) pb2El.value = pbStr;
+  // Recalc skills/saves with new PB (don't touch manual overrides)
+  recalcSkills();
+  recalcSaves();
+  save();
+}
+function parseMod(str) {
+  if (!str) return 0;
+  const s = str.trim().replace('−', '-').replace('–', '-');
+  const n = parseInt(s, 10);
+  return isNaN(n) ? 0 : n;
+}
+
+// ── FORMAT number → "+5" / "−2" ──
+function fmtMod(n) {
+  return n >= 0 ? '+' + n : '−' + Math.abs(n);
+}
+
+// ── GET proficiency bonus ──
+function getPB() {
+  return parseMod(document.getElementById('f-pb')?.value || '+3');
+}
+
+// ── CALCULATE one skill/save value ──
+function calcVal(id, map) {
+  const def = map[id];
+  if (!def) return null;
+  const statMod = parseMod(document.getElementById(def.stat)?.value);
+  const pip = document.querySelector(`[data-key="${def.pip}"]`);
+  const proficient = pip?.classList.contains('on');
+  return statMod + (proficient ? getPB() : 0);
+}
+
+// ── SET a value cell (skip if manual override) ──
+function setVal(id, val, force) {
+  if (!force && manualOverrides.has(id)) return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  const str = fmtMod(val);
+  el.textContent = str;
+  el.classList.toggle('neg', val < 0);
+  if (!force) el.classList.remove('manual');
+}
+
+// ── RECALC all skills and saves ──
+function recalcSkills() {
+  for (const [id, def] of Object.entries(SKILL_MAP)) {
+    if (manualOverrides.has(id)) continue;
+    const val = calcVal(id, SKILL_MAP);
+    if (val !== null) setVal(id, val, false);
+  }
+}
+
+function recalcSaves() {
+  for (const [id, def] of Object.entries(SAVE_MAP)) {
+    if (manualOverrides.has(id)) continue;
+    const val = calcVal(id, SAVE_MAP);
+    if (val !== null) setVal(id, val, false);
+  }
+}
+
+function recalcAll() {
+  // Clear all manual overrides
+  manualOverrides.clear();
+  document.querySelectorAll('.skill-val.manual, .save-val.manual').forEach(el => el.classList.remove('manual'));
+  recalcSkills();
+  recalcSaves();
+  save();
+}
+
+// ── DOUBLE-CLICK to manually edit a value cell ──
+function setupManualEdit(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('dblclick', () => {
+    const cur = el.textContent.trim();
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = cur;
+    input.style.cssText = 'font:inherit;color:inherit;background:transparent;border:none;outline:1px solid var(--blue);width:100%;text-align:right;padding:0;';
+    el.textContent = '';
+    el.appendChild(input);
+    input.focus();
+    input.select();
+
+    function commit() {
+      const raw = input.value.trim();
+      el.textContent = raw || cur;
+      const n = parseMod(raw);
+      el.classList.toggle('neg', n < 0);
+      if (raw && raw !== '') {
+        manualOverrides.add(id);
+        el.classList.add('manual');
+        el.title = 'Ручной режим — нажмите ↺ Авто для сброса';
+      }
+      save();
+    }
+
+    input.addEventListener('blur', commit);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+      if (e.key === 'Escape') { el.textContent = cur; }
+    });
+  });
+}
+
+// Init manual-edit for all skill and save value cells
+function initManualEdits() {
+  [...Object.keys(SKILL_MAP), ...Object.keys(SAVE_MAP)].forEach(setupManualEdit);
+}
+
+// ── Trigger recalc when ability scores or level change ──
+function watchAbilities() {
+  const abilityIds = ['a-str-m','a-dex-m','a-con-m','a-int-m','a-wis-m','a-cha-m'];
+  abilityIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', () => { recalcSkills(); recalcSaves(); });
+  });
+  // Level drives PB
+  const lvlEl = document.getElementById('f-level');
+  if (lvlEl) lvlEl.addEventListener('input', onLevelChange);
+}
+
+// Trigger recalc when any pip toggles
+function watchPips() {
+  document.querySelectorAll('.skill-pip, .save-pip').forEach(pip => {
+    pip.addEventListener('click', () => {
+      // Remove manual override for this pip's associated value
+      const key = pip.dataset.key;
+      const skillId = Object.keys(SKILL_MAP).find(id => SKILL_MAP[id].pip === key);
+      const saveId  = Object.keys(SAVE_MAP).find(id => SAVE_MAP[id].pip === key);
+      const valId   = skillId || saveId;
+      if (valId) manualOverrides.delete(valId);
+      setTimeout(() => { recalcSkills(); recalcSaves(); }, 0);
+    });
+  });
+}
+
+// ════════════════════════════════════════════
+//  SAVE / LOAD
+// ════════════════════════════════════════════
+function save() {
+  const d = {};
+  document.querySelectorAll('input[id],textarea[id]').forEach(e => { d[e.id] = e.value; });
+  document.querySelectorAll('[data-key]').forEach(e => { d['p_'+e.dataset.key] = e.classList.contains('on'); });
+  d._actions  = JSON.stringify(readActions());
+  d._inv      = JSON.stringify(readInv());
+  d._features = JSON.stringify(readFeatures());
+  // Save manual value overrides
+  const manualVals = {};
+  manualOverrides.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) manualVals[id] = el.textContent.trim();
+  });
+  d._manualVals = JSON.stringify(manualVals);
+  d._manualKeys = JSON.stringify([...manualOverrides]);
+  const img = document.getElementById('portraitImg');
+  if (img.src.startsWith('data:')) d._portrait = img.src;
+  localStorage.setItem(SK, JSON.stringify(d));
+}
+
+function readActions() {
+  return [...document.querySelectorAll('#actTbody tr')].map(tr => {
+    const c = tr.querySelectorAll('td');
+    return { n: c[0]?.innerText||'', a: c[1]?.innerText||'', d: c[2]?.innerText||'', t: c[3]?.querySelector('.badge')?.innerText||'' };
+  });
+}
+function readInv() {
+  return [...document.querySelectorAll('#invList .inv-row')].map(r => {
+    const inp = r.querySelectorAll('input');
+    return { q: inp[0]?.value||'', n: inp[1]?.value||'', x: inp[2]?.value||'' };
+  });
+}
+function readFeatures() {
+  return [...document.querySelectorAll('.feature-row')].map(r => ({
+    n: r.querySelector('.feature-name')?.value||'',
+    d: r.querySelector('.feature-desc')?.value||'',
+    s: r.querySelector('.feature-src')?.innerText||'',
+  }));
+}
+
+function load() {
+  const raw = localStorage.getItem(SK); if (!raw) { initDefaults(); onLevelChange(); recalcAll(); return; }
+  let d; try { d = JSON.parse(raw); } catch { initDefaults(); onLevelChange(); recalcAll(); return; }
+  document.querySelectorAll('input[id],textarea[id]').forEach(e => { if(d[e.id]!==undefined) e.value=d[e.id]; });
+  document.querySelectorAll('[data-key]').forEach(e => { if(d['p_'+e.dataset.key]!==undefined) e.classList.toggle('on', d['p_'+e.dataset.key]); });
+
+  // Actions
+  if (d._actions) { try { JSON.parse(d._actions).forEach(a => appendAction(a.n,a.a,a.d,a.t)); } catch {} }
+  else { initDefaultActions(); }
+  // Inventory
+  if (d._inv) { try { JSON.parse(d._inv).forEach((it,i) => appendInvRow(it.q,it.n,it.x,i%2===0)); } catch {} }
+  else { initDefaultInv(); }
+  // Features
+  if (d._features) { try { JSON.parse(d._features).forEach((f,i) => appendFeature(f.n,f.d,f.s,i)); } catch {} }
+  else { initDefaultFeatures(); }
+  // Portrait
+  if (d._portrait) { const img=document.getElementById('portraitImg'); img.src=d._portrait; img.style.display='block'; document.getElementById('portraitPH').style.display='none'; }
+
+  // Recalc PB from saved level (before skills/saves)
+  onLevelChange();
+
+  // Restore manual overrides first, then recalc non-manual
+  if (d._manualKeys) {
+    try { JSON.parse(d._manualKeys).forEach(id => manualOverrides.add(id)); } catch {}
+  }
+  if (d._manualVals) {
+    try {
+      const mv = JSON.parse(d._manualVals);
+      for (const [id, val] of Object.entries(mv)) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.textContent = val;
+          el.classList.add('manual');
+          el.classList.toggle('neg', parseMod(val) < 0);
+          el.title = 'Ручной режим — нажмите ↺ Авто для сброса';
+        }
+      }
+    } catch {}
+  }
+
+  recalcSkills();
+  recalcSaves();
+  resizeAll();
+}
+
+function initDefaults() {
+  initDefaultActions();
+  initDefaultInv();
+  initDefaultFeatures();
+}
+function initDefaultActions() {
+  appendAction('Двуручный меч','+8','2к6+5','Рубящий');
+  appendAction('Кинжал','+3','1к4','Колющий');
+}
+function initDefaultInv() {
+  [['×2','Зелье лечения','2к4+2 ОЗ'],['×1','Кинжал',''],['×5','Факелы',''],['×1','Верёвка 15м',''],['150зм','Золото','']].forEach(([q,n,x],i)=>appendInvRow(q,n,x,i%2===0));
+}
+function initDefaultFeatures() {
+  appendFeature('Боевой стиль','Опишите умение...','Класс',0);
+  appendFeature('Второе дыхание','Опишите умение...','Класс',1);
+  appendFeature('Особенность расы','Описание...','Раса',2);
+}
+
+// ── ACTION ROWS ───────────────────
+const DEL_SVG = `<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><line x1="1.5" y1="1.5" x2="8.5" y2="8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="8.5" y1="1.5" x2="1.5" y2="8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+
+function appendAction(n,a,d,t) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td contenteditable="true" data-ph="Название">${n}</td><td contenteditable="true" data-ph="+0">${a}</td><td contenteditable="true" data-ph="1к6">${d}</td><td><span class="badge atk" contenteditable="true">${t}</span></td><td class="del-cell"><button class="del-btn" title="Удалить">${DEL_SVG}</button></td>`;
+  tr.querySelectorAll('[contenteditable]').forEach(el => el.addEventListener('input', save));
+  tr.querySelector('.del-btn').addEventListener('click', () => { tr.remove(); save(); });
+  document.getElementById('actTbody').appendChild(tr);
+}
+function addAction() { appendAction('','','',''); save(); }
+
+// ── INVENTORY ROWS ────────────────
+function appendInvRow(q,n,x,shaded) {
+  const div = document.createElement('div');
+  div.className = 'inv-row'+(shaded?' shaded':'');
+  div.innerHTML = `<input class="inv-num" type="text" value="${q}"><input class="inv-name" type="text" value="${n}" placeholder="Название предмета"><input class="inv-note" type="text" value="${x}" placeholder="заметка"><button class="del-btn" title="Удалить">${DEL_SVG}</button>`;
+  div.querySelectorAll('input').forEach(el => el.addEventListener('input', save));
+  div.querySelector('.del-btn').addEventListener('click', () => { div.remove(); save(); });
+  document.getElementById('invList').appendChild(div);
+}
+function addInvItem() { const c=document.querySelectorAll('#invList .inv-row').length; appendInvRow('×1','','',c%2===0); save(); }
+
+// ── FEATURE ROWS ─────────────────
+function appendFeature(n,d,s,idx) {
+  const row = document.createElement('div');
+  row.className = 'feature-row';
+  row.innerHTML = `<div class="feature-dot"></div><div class="feature-info"><input class="feature-name" type="text" value="${n.replace(/"/g,'&quot;')}" placeholder="Название умения"><textarea class="feature-desc" rows="2" placeholder="Описание...">${d}</textarea></div><span class="feature-src" contenteditable="true">${s}</span><button class="del-btn" title="Удалить" style="margin-top:2px;">${DEL_SVG}</button>`;
+  row.querySelectorAll('input,textarea,[contenteditable]').forEach(el => {
+    el.addEventListener('input', save);
+    if(el.tagName==='TEXTAREA'){ el.style.height='auto'; el.style.height=el.scrollHeight+'px'; el.addEventListener('input',function(){ this.style.height='auto'; this.style.height=this.scrollHeight+'px'; }); }
+  });
+  row.querySelector('.del-btn').addEventListener('click', () => { row.remove(); save(); });
+  const total = document.querySelectorAll('.feature-row').length;
+  (total%2===0 ? document.getElementById('featL') : document.getElementById('featR')).appendChild(row);
+}
+function addFeature() { appendFeature('','','—', document.querySelectorAll('.feature-row').length); save(); }
+
+// ── PIPS ─────────────────────────
+document.querySelectorAll('.skill-pip,.save-pip,.ds-pip').forEach(pip => {
+  pip.addEventListener('click', () => { pip.classList.toggle('on'); save(); });
+});
+document.getElementById('inspPip').addEventListener('click', function() { this.classList.toggle('on'); save(); });
+
+// ── PORTRAIT ─────────────────────
+document.getElementById('portraitBox').addEventListener('click', () => document.getElementById('portraitFile').click());
+document.getElementById('portraitFile').addEventListener('change', e => {
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = document.getElementById('portraitImg');
+    img.src = ev.target.result; img.style.display='block';
+    document.getElementById('portraitPH').style.display='none';
+    save();
+  };
+  reader.readAsDataURL(file);
+});
+
+// ── TEXTAREA AUTO-RESIZE ──────────
+function resizeAll() {
+  document.querySelectorAll('textarea').forEach(ta => { ta.style.height='auto'; ta.style.height=ta.scrollHeight+'px'; });
+}
+
+// ── AUTO-SAVE ON INPUT ────────────
+document.addEventListener('input', save);
+
+// ── INIT ─────────────────────────
+initManualEdits();
+watchAbilities();
+watchPips();
+load();
+</script>
+</body>
+</html>
